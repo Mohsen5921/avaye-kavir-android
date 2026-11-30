@@ -4,43 +4,46 @@ name: Build Avaye Kavir APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
-  build-apk:
-    name: Build APK
+  build:
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: avaye_kavir
-
     steps:
-      - name: Checkout source
+      - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          unzip -q avaye-kavir-build-package.zip -d .
+          test -f avaye_kavir/pubspec.yaml
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
 
-      - name: Generate Android project
-        run: flutter create --platforms=android --project-name avaye_kavir .
+      - name: Generate Android files
+        run: |
+          cd avaye_kavir
+          flutter create --platforms=android --project-name avaye_kavir .
 
-      - name: Install dependencies
-        run: flutter pub get
+      - name: Install packages
+        run: |
+          cd avaye_kavir
+          flutter pub get
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build APK
+        run: |
+          cd avaye_kavir
+          flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Avaye-Kavir-Android
+          name: Avaye-Kavir-APK
           path: avaye_kavir/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
