@@ -19,7 +19,7 @@ jobs:
 
       - name: Extract project
         run: |
-          unzip -q avaye-kavir-build-package.zip -d .
+          unzip -q avaye-kavir-build-package-fixed.zip -d .
           test -f avaye_kavir/lib/main.dart
 
       - name: Fix app startup
