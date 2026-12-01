@@ -1,5 +1,5 @@
 
-name: Build Avaye Kavir APK
+name: Build Avaye Kavir V4
 
 on:
   workflow_dispatch:
@@ -19,28 +19,16 @@ jobs:
 
       - name: Extract project
         run: |
-          unzip -q avaye-kavir-build-package-fixed.zip -d .
+          unzip -q avaye-kavir-background-v4.zip -d .
           test -f avaye_kavir/lib/main.dart
+          test -f avaye_kavir/pubspec.yaml
 
-      - name: Fix app startup
+      - name: Save project configuration
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          p = Path("avaye_kavir/lib/main.dart")
-          s = p.read_text(encoding="utf-8")
-
-          start = s.index("Future<void> main() async {")
-          end = s.index("\n\nclass AvayeKavirApp", start)
-
-          new_main = """void main() {
-            WidgetsFlutterBinding.ensureInitialized();
-            runApp(const AvayeKavirApp());
-          }"""
-
-          s = s[:start] + new_main + s[end:]
-          p.write_text(s, encoding="utf-8")
-          PY
+          cp avaye_kavir/pubspec.yaml /tmp/pubspec.yaml
+          cp avaye_kavir/lib/main.dart /tmp/main.dart
+          cp avaye_kavir/android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml
+          cp avaye_kavir/android/app/src/main/res/drawable/ic_stat_music_note.xml /tmp/ic_stat_music_note.xml
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -48,22 +36,29 @@ jobs:
           channel: stable
 
       - name: Generate Android
+        working-directory: avaye_kavir
         run: |
-          cd avaye_kavir
           flutter create --platforms=android --project-name avaye_kavir .
 
-      - name: Install packages
+      - name: Restore configuration
         run: |
-          cd avaye_kavir
-          flutter pub get
+          cp /tmp/pubspec.yaml avaye_kavir/pubspec.yaml
+          cp /tmp/main.dart avaye_kavir/lib/main.dart
+          cp /tmp/AndroidManifest.xml avaye_kavir/android/app/src/main/AndroidManifest.xml
+          mkdir -p avaye_kavir/android/app/src/main/res/drawable
+          cp /tmp/ic_stat_music_note.xml avaye_kavir/android/app/src/main/res/drawable/
+
+      - name: Install dependencies
+        working-directory: avaye_kavir
+        run: flutter pub get
 
       - name: Build APK
-        run: |
-          cd avaye_kavir
-          flutter build apk --release
+        working-directory: avaye_kavir
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Avaye-Kavir-Fixed
+          name: Avaye-Kavir-V4
           path: avaye_kavir/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
