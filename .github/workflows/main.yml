@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  android:
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -22,23 +22,39 @@ jobs:
         with:
           channel: stable
 
-      - name: Generate Android files
-        run: flutter create --platforms=android --project-name avaye_kavir .
+      - name: Extract Source
+        run: |
+          test -f Avaye-Kavir-V7-Source.zip
+          unzip -oq Avaye-Kavir-V7-Source.zip -d .
+          test -f avaye_kavir/pubspec.yaml
+          test -f avaye_kavir/lib/main.dart
 
-      - name: Restore app source
-        run: git checkout -- pubspec.yaml lib
+      - name: Generate Android Files
+        working-directory: avaye_kavir
+        run: |
+          cp pubspec.yaml /tmp/akv-pubspec.yaml
+          cp -a lib /tmp/akv-lib
 
-      - name: Install packages
+          flutter create --platforms=android --project-name avaye_kavir .
+
+          cp /tmp/akv-pubspec.yaml pubspec.yaml
+          rm -rf lib
+          cp -a /tmp/akv-lib lib
+
+      - name: Install Dependencies
+        working-directory: avaye_kavir
         run: flutter pub get
 
-      - name: Generate app icon
+      - name: Generate App Icon
+        working-directory: avaye_kavir
         run: dart run flutter_launcher_icons
 
       - name: Build APK
+        working-directory: avaye_kavir
         run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Avaye-Kavir-V7-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: avaye_kavir/build/app/outputs/flutter-apk/app-release.apk
