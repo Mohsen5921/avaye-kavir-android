@@ -1,5 +1,5 @@
 
-name: Build Avaye Kavir V4
+name: Build Avaye Kavir V7
 
 on:
   workflow_dispatch:
@@ -10,55 +10,35 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project
-        run: |
-          unzip -q avaye-kavir-audio-fix-v6.zip -d .
-          test -f avaye_kavir/lib/main.dart
-          test -f avaye_kavir/pubspec.yaml
-
-      - name: Save project configuration
-        run: |
-          cp avaye_kavir/pubspec.yaml /tmp/pubspec.yaml
-          cp avaye_kavir/lib/main.dart /tmp/main.dart
-          cp avaye_kavir/android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml
-          cp avaye_kavir/android/app/src/main/res/drawable/ic_stat_music_note.xml /tmp/ic_stat_music_note.xml
-
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
-      - name: Generate Android
-        working-directory: avaye_kavir
-        run: |
-          flutter create --platforms=android --project-name avaye_kavir .
+      - name: Generate Android files
+        run: flutter create --platforms=android --project-name avaye_kavir .
 
-      - name: Restore configuration
-        run: |
-          cp /tmp/pubspec.yaml avaye_kavir/pubspec.yaml
-          cp /tmp/main.dart avaye_kavir/lib/main.dart
-          cp /tmp/AndroidManifest.xml avaye_kavir/android/app/src/main/AndroidManifest.xml
-          mkdir -p avaye_kavir/android/app/src/main/res/drawable
-          cp /tmp/ic_stat_music_note.xml avaye_kavir/android/app/src/main/res/drawable/
+      - name: Restore app source
+        run: git checkout -- pubspec.yaml lib
 
-      - name: Install dependencies
-        working-directory: avaye_kavir
+      - name: Install packages
         run: flutter pub get
 
+      - name: Generate app icon
+        run: dart run flutter_launcher_icons
+
       - name: Build APK
-        working-directory: avaye_kavir
         run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Avaye-Kavir-V4
-          path: avaye_kavir/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+          name: Avaye-Kavir-V7-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
