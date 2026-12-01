@@ -19,7 +19,7 @@ jobs:
 
       - name: Extract project
         run: |
-          unzip -q avaye-kavir-background-v4.zip -d .
+          unzip -q avaye-kavir-audio-fix-v5.zip -d .
           test -f avaye_kavir/lib/main.dart
           test -f avaye_kavir/pubspec.yaml
 
