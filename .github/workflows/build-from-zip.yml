@@ -1,1 +1,63 @@
 
+name: Build Avaye Kavir V8 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Avaye-Kavir-V8-Android-Source-Final.zip'
+      - '.github/workflows/build-from-zip.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extract V8 source
+        run: |
+          unzip -o -q Avaye-Kavir-V8-Android-Source-Final.zip -d .
+          test -f pubspec.yaml
+          test -f lib/main.dart
+
+      - name: Generate Android files
+        shell: bash
+        run: |
+          cp pubspec.yaml /tmp/akv-pubspec.yaml
+          cp lib/main.dart /tmp/akv-main.dart
+          cp android/app/src/main/AndroidManifest.xml /tmp/akv-manifest.xml
+          cp android/app/src/main/res/drawable/ic_stat_music_note.xml /tmp/akv-icon.xml
+
+          flutter create --platforms=android --project-name avaye_kavir --org ir.avakv .
+
+          cp /tmp/akv-pubspec.yaml pubspec.yaml
+          cp /tmp/akv-main.dart lib/main.dart
+          cp /tmp/akv-manifest.xml android/app/src/main/AndroidManifest.xml
+
+          mkdir -p android/app/src/main/res/drawable
+          cp /tmp/akv-icon.xml android/app/src/main/res/drawable/ic_stat_music_note.xml
+          cp -R android-res/mipmap-* android/app/src/main/res/
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Avaye-Kavir-Android-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+
