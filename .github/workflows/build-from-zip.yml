@@ -1,21 +1,16 @@
-
-name: Build Avaye Kavir V8 APK
+name: Build Avaye Kavir Purple Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'Avaye-Kavir-V8-Android-Source-Final.zip'
-      - '.github/workflows/build-from-zip.yml'
+    branches: [ main ]
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  build-android:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,39 +20,33 @@ jobs:
         with:
           channel: stable
 
-      - name: Extract V8 source
-        run: |
-          unzip -o -q Avaye-Kavir-V8-Android-Source-Final.zip -d .
-          test -f pubspec.yaml
-          test -f lib/main.dart
-
-      - name: Generate Android files
+      # Generate the Android Gradle scaffold while preserving the checked-in
+      # Flutter source. No git checkout/pathspec workaround is needed.
+      - name: Generate Android platform files
         shell: bash
         run: |
           cp pubspec.yaml /tmp/akv-pubspec.yaml
           cp lib/main.dart /tmp/akv-main.dart
-          cp android/app/src/main/AndroidManifest.xml /tmp/akv-manifest.xml
-          cp android/app/src/main/res/drawable/ic_stat_music_note.xml /tmp/akv-icon.xml
-
+          cp android/app/src/main/AndroidManifest.xml /tmp/akv-AndroidManifest.xml
+          cp android/app/src/main/res/drawable/ic_stat_music_note.xml /tmp/akv-status-icon.xml
           flutter create --platforms=android --project-name avaye_kavir --org ir.avakv .
-
           cp /tmp/akv-pubspec.yaml pubspec.yaml
           cp /tmp/akv-main.dart lib/main.dart
-          cp /tmp/akv-manifest.xml android/app/src/main/AndroidManifest.xml
-
           mkdir -p android/app/src/main/res/drawable
-          cp /tmp/akv-icon.xml android/app/src/main/res/drawable/ic_stat_music_note.xml
+          cp /tmp/akv-AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp /tmp/akv-status-icon.xml android/app/src/main/res/drawable/ic_stat_music_note.xml
           cp -R android-res/mipmap-* android/app/src/main/res/
+          mkdir -p android/app/src/main/res/values
+          cp android-res/values/colors.xml android/app/src/main/res/values/colors.xml
 
-      - name: Install packages
+      - name: Resolve packages
         run: flutter pub get
 
-      - name: Build APK
+      - name: Build release APK
         run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Avaye-Kavir-Android-APK
+          name: Avaye-Kavir-Purple-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-
