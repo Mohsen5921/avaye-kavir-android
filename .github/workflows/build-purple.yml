@@ -1,0 +1,61 @@
+name: Build Avaye Kavir Purple Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract purple Flutter source
+        run: |
+          test -f Avaye-Kavir-Purple-Android-Source.zip
+          unzip -q -o Avaye-Kavir-Purple-Android-Source.zip -d .
+          test -f pubspec.yaml
+          test -f lib/main.dart
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Generate Android project files
+        shell: bash
+        run: |
+          cp pubspec.yaml /tmp/akv-pubspec.yaml
+          cp lib/main.dart /tmp/akv-main.dart
+          cp android/app/src/main/AndroidManifest.xml /tmp/akv-AndroidManifest.xml
+          cp android/app/src/main/res/drawable/ic_stat_music_note.xml /tmp/akv-status-icon.xml
+
+          flutter create --platforms=android --project-name avaye_kavir --org ir.avakv .
+
+          cp /tmp/akv-pubspec.yaml pubspec.yaml
+          cp /tmp/akv-main.dart lib/main.dart
+          cp /tmp/akv-AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+
+          mkdir -p android/app/src/main/res/drawable
+          cp /tmp/akv-status-icon.xml android/app/src/main/res/drawable/ic_stat_music_note.xml
+          cp -R android-res/mipmap-* android/app/src/main/res/
+          mkdir -p android/app/src/main/res/values
+          cp android-res/values/colors.xml android/app/src/main/res/values/colors.xml
+
+      - name: Install Flutter packages
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Avaye-Kavir-Purple-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
